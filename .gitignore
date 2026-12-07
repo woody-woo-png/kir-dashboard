@@ -7,3 +7,5 @@ logs/
 *.log
 kir_events.jsonl
 *.tmp
+# 데모 빌드 결과 (python demo/build_demo.py)
+site/

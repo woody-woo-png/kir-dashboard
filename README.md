@@ -107,6 +107,15 @@ Windows 라면 `대시보드_실행.bat` 을 더블클릭해도 됩니다. 필�
 - **백업 + 원자적 교체** — 고치기 전 `.backup/` 에 원본을 남기고, 임시 파일에 다 쓴 뒤 교체합니다
 - **키르가 여는 주소 제한** — Gmail · Obsidian 주소와 `.log` 파일만 엽니다
 
+## 데모 사이트 만들기
+
+```
+python demo/build_demo.py     # site/ 폴더에 정적 HTML 생성 (가상 데이터, 서버 없이 열림)
+```
+
+`site/` 를 Cloudflare Pages·GitHub Pages 등에 그대로 올리면 됩니다.
+라이브 데모: https://woody-woo-png.github.io/kir-dashboard/
+
 ## 테스트
 
 ```
