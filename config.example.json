@@ -1,0 +1,23 @@
+{
+  "data_root": "sample",
+  "vault_name": "my_vault",
+  "gmail_account": "you@example.com",
+  "dashboard_port": 5000,
+  "files": {
+    "tasks": "Tasks.md",
+    "action_log": "action_log.md",
+    "team_schedule": "team_schedule.md",
+    "bids": [
+      { "channel": "분야A", "path": "bids_a.md" },
+      { "channel": "분야B", "path": "bids_b.md" }
+    ]
+  },
+  "automation": {
+    "logs_dir": "logs",
+    "events_file": "logs/kir_events.jsonl",
+    "tasks": {
+      "Kir_DailySummary": ["일일 할 일 요약", "daily_summary_*.log"],
+      "Kir_WeeklyReport": ["주간 보고 초안", "weekly_report_*.log"]
+    }
+  }
+}

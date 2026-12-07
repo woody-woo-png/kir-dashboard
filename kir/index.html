@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>키르 알림</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "overlay", "notifications", "menu-bar"]}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
+<style>
+/* VOICE: 다정한 고양이 비서, 짧은 말
+   IDEA: 바탕화면 구석에 서서 손 흔드는 데스크톱 펫
+   PICTURE: 흰 몸에 검은 선 하나로 그린 고양이 키르 + 만화 말풍선
+   COLOUR and TYPE: 투명 바탕, 흰색 / 검은 선 #1d1d1d / 크림 말풍선, 강조 #e8452c, Gowun Dodum
+   LAYOUT: 창 오른쪽 아래 키르, 그 위로 말풍선 */
+/* 투명 창: 페이지의 color-scheme 이 Claude 앱(바깥 화면)과 다르면 브라우저가 배경을 불투명하게 칠한다.
+   그래서 Claude 가 넣어 주는 data-theme 를 그대로 따른다. */
+:root{color-scheme:normal;--ink:#2b2118;--fur:#ffffff;--cream:#fff8ee;--line:#1d1d1d;--accent:#e8452c;--btn:#ffd9a8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:15px/1.5 "Gowun Dodum",system-ui,sans-serif;color:var(--ink);user-select:none}
+body.web{background:#f4efe8;overflow:auto}
+#stage{position:fixed;right:8px;bottom:6px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#bubble{position:relative;max-width:300px;min-width:140px;background:var(--cream);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:10px 14px 11px;white-space:pre-line;box-shadow:3px 4px 0 rgba(0,0,0,.18);font-size:14.5px;opacity:0;transform:translateY(6px) scale(.96);transform-origin:85% 100%;transition:opacity .18s,transform .18s;pointer-events:none;margin-right:24px;max-height:calc(100vh - 200px);display:flex;flex-direction:column}
+#bubble.show{opacity:1;transform:none;pointer-events:auto}
+#bubble::after{content:"";position:absolute;right:40px;bottom:-11px;width:16px;height:16px;background:var(--cream);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg)}
+#bubble.alert{border-color:var(--accent)}
+#bubble.alert::after{border-color:var(--accent)}
+#bubble small{display:block;margin-top:6px;font-size:12px;opacity:.65}
+#bubble .lines{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;scrollbar-width:thin}
+#bubble .ln{display:block;min-height:1.2em}
+#bubble .go{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;border-radius:6px;margin:0 -4px;padding:0 4px}
+#bubble .go:hover{background:rgba(0,0,0,.07);text-decoration-style:solid}
+#bubble .go::after{content:" ↗";font-size:11px;opacity:.6}
+#kir{position:relative;width:110px;height:170px;cursor:grab;touch-action:none}
+#kir:active{cursor:grabbing}
+#kir .cat{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));pointer-events:none;-webkit-user-drag:none}
+#kir.wave .cat,#kir.happy .cat{animation:wiggle .5s ease-in-out 4}
+#kir.shake .cat{animation:shake .5s ease-in-out 3}
+#kir.yawn .cat{animation:stretch 1.6s ease-in-out}
+#kir.sleep .cat{animation:none;transform:rotate(-7deg) translateY(3px)}
+#kir .ex,#kir .zz{display:none;position:absolute;pointer-events:none}
+#kir .ex{right:-4px;top:-6px;font:900 38px/1 system-ui,sans-serif;color:var(--accent);-webkit-text-stroke:1.5px var(--line)}
+#kir.surprise .ex{display:block;animation:pop .3s ease-out}
+#kir .zz{right:0;top:2px;font:700 20px/1 "Gowun Dodum",sans-serif;color:var(--line);animation:float 2.4s ease-in-out infinite}
+#kir .zz small{font-size:14px;vertical-align:super}
+#kir.sleep .zz{display:block}
+#kir.jump{animation:jump .45s ease-out}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.018)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes stretch{0%,100%{transform:scale(1)}50%{transform:scale(.97,1.06)}}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}70%{transform:translateY(2px)}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){#kir *,#kir{animation:none!important}}
+#panel{display:none;position:fixed;left:50%;top:22px;transform:translateX(-50%);width:min(300px,92vw);background:var(--cream);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:3px 4px 0 rgba(0,0,0,.18)}
+#panel.show{display:block}
+#panel h1{font-size:18px;margin:0 0 6px}
+#panel p{margin:0 0 10px;font-size:14px}
+#panel button{font:inherit;font-size:15px;min-height:44px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--btn);color:var(--ink);cursor:pointer}
+#panel button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="panel"><h1 id="pTitle">키르 알림</h1><p id="pText"></p><button id="pBtn" type="button"></button></div>
+
+<div id="stage">
+  <div id="bubble" role="status" aria-live="polite"></div>
+  <div id="kir" role="img" aria-label="키르"><img class="cat" src="kir.png" alt="" draggable="false"><span class="ex">!</span><span class="zz">z<small>z</small></span></div>
+</div>
+
+<script src="alerts.js"></script>
+<script>
+{
+// ▼ 설치할 때 이 두 줄만 고치세요 — 이 프로젝트 폴더의 전체 경로(역슬래시는 두 번), 대시보드 주소(포트는 config.json 과 같게)
+const DIR = "C:\\path\\to\\kir-dashboard";
+const DASH = "http://127.0.0.1:5000/";
+const POLL_MS = 10 * 60 * 1000;
+const PERMS = ["full-access", "overlay", "notifications", "menu-bar"];
+const WIN = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, width: 340, height: 420, dragHeight: 0 };
+const DEMO = { ok: true, date: "", generated: "09:00", urgent: [{ fp: "x", title: "주간 보고 자료 회신" }], due_today: [{ fp: "y", title: "견적 검토 의견" }], overdue: [], upcoming_count: 3, team_today: [{ title: "팀 Weekly (10:00~11:00)", start: "10:00", kind: "공통", members: [] }], schedule_stale_days: 0 };
+
+const $ = (id) => document.getElementById(id);
+const kir = $("kir"), bubble = $("bubble");
+let desktop = null, summary = null, bubbleTimer = 0, moodTimer = 0, bounds = null;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("kir." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("kir." + k, JSON.stringify(v)); } catch {} },
+};
+let state = { ...KirAlerts.freshState(), ...store.get("state", {}), started: false };
+const saveState = () => store.set("state", { ...state, started: false });
+
+function mood(name, ms) {
+  clearTimeout(moodTimer);
+  kir.classList.remove("surprise", "yawn", "sleep", "happy", "shake", "wave");
+  if (name) kir.classList.add(...name.split(" "));
+  if (ms) moodTimer = setTimeout(() => mood(isQuiet() ? "sleep" : ""), ms);
+}
+function bounce() { kir.classList.remove("jump"); void kir.getBoundingClientRect(); kir.classList.add("jump"); }
+// text: 문자열 또는 [{text, url}] — url 있는 줄은 누르면 메일·문서를 연다
+function say(text, { alert = false, ms = 9000, note = "" } = {}) {
+  clearTimeout(bubbleTimer);
+  bubble.textContent = "";
+  const lines = Array.isArray(text) ? text : String(text).split("\n").map((t) => ({ text: t }));
+  const box = document.createElement("div");
+  box.className = "lines";
+  bubble.appendChild(box);
+  for (const l of lines) {
+    const d = document.createElement("span");
+    d.className = "ln";
+    d.textContent = l.text || " ";
+    if (KirAlerts.safeUrl(l.url)) { d.classList.add("go"); d.dataset.url = l.url; d.title = KirAlerts.isLog(l.url) ? "로그 열기 (메모장)" : l.url.startsWith("obsidian") ? "문서 열기" : "메일 열기"; }
+    box.appendChild(d);
+  }
+  if (note) { const s = document.createElement("small"); s.textContent = note; bubble.appendChild(s); }
+  bubble.classList.toggle("alert", alert);
+  bubble.classList.add("show");
+  bubbleTimer = setTimeout(() => bubble.classList.remove("show"), ms);
+}
+const isQuiet = () => Date.now() < state.quietUntil;
+
+// 대기 동작: 가끔 하품
+setInterval(() => { if (!["surprise", "yawn", "sleep", "happy", "wave"].some((c) => kir.classList.contains(c)) && Math.random() < 0.35) mood("yawn", 1600); }, 45000);
+
+function showSummary() {
+  bounce(); mood("happy", 1800);
+  if (!desktop?.fs) return say(KirAlerts.summaryLines({ ...DEMO }), { note: "예시 데이터 · 앱으로 설치하면 내 업무로 바뀌어요" });
+  if (!summary) return say("아직 읽는 중이에요…", { ms: 3000 });
+  const lines = KirAlerts.summaryLines(summary);
+  const tip = lines.some((l) => KirAlerts.safeUrl(l.url)) ? " · 밑줄 누르면 메일·문서" : "";
+  say(lines, { ms: 15000, note: `${summary.generated || ""} 기준 · 더블클릭하면 대시보드${tip}` + (isQuiet() ? " · 조용히 모드" : "") });
+}
+
+// ---- 클릭 / 더블클릭 / 드래그 ----
+let down = null, clickTimer = 0;
+kir.addEventListener("pointerdown", async (e) => {
+  down = { x: e.screenX, y: e.screenY, moved: false, b: bounds };
+  kir.setPointerCapture(e.pointerId);
+});
+kir.addEventListener("pointermove", (e) => {
+  if (!down) return;
+  const dx = e.screenX - down.x, dy = e.screenY - down.y;
+  if (!down.moved && Math.hypot(dx, dy) < 5) return;
+  down.moved = true;
+  if (desktop?.window && down.b) {
+    const nb = { x: Math.round(down.b.x + dx), y: Math.round(down.b.y + dy) };
+    desktop.window.setBounds(nb).then(() => { bounds = { ...down?.b, ...nb }; }).catch(() => {});
+  }
+});
+kir.addEventListener("pointerup", async () => {
+  const d = down; down = null;
+  if (!d) return;
+  if (d.moved) { if (desktop?.window) { bounds = await desktop.window.getBounds().catch(() => bounds); store.set("bounds", bounds); } return; }
+  if (clickTimer) { clearTimeout(clickTimer); clickTimer = 0; return openDashboard(); }
+  clickTimer = setTimeout(() => { clickTimer = 0; showSummary(); }, 260);
+});
+bubble.addEventListener("click", (e) => {
+  const go = e.target.closest(".go");
+  if (go) return openUrl(go.dataset.url);
+  bubble.classList.remove("show");
+});
+
+async function openUrl(url) {
+  if (!KirAlerts.safeUrl(url)) return;
+  if (!desktop?.childProcess) return say("앱으로 설치하면 메일·문서를 바로 열 수 있어요.", { ms: 4000 });
+  bounce();
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2500);
+  desktop.childProcess.exec(KirAlerts.isLog(url) ? `start "" notepad "${url}"` : `start "" "${url}"`).catch(() => say("못 열었어요. Gmail·Obsidian이 설치·로그인돼 있는지 확인해 주세요.", { alert: true }));
+}
+
+async function openDashboard() {
+  bounce();
+  if (!desktop?.childProcess) return say("대시보드는 앱으로 설치한 뒤 열 수 있어요.", { ms: 4000 });
+  say("대시보드 열게요!", { ms: 2500 });
+  desktop.childProcess.exec(`start "" "${DASH}"`).catch(() => say("대시보드를 못 열었어요. 서버가 켜져 있는지 확인해 주세요.", { alert: true }));
+}
+
+// ---- 데이터 읽기 + 알림 ----
+async function poll() {
+  let s;
+  try {
+    const r = await desktop.childProcess.exec("python kir_data.py", { cwd: DIR, timeout: 60000 });
+    s = JSON.parse(r.stdout.trim().split("\n").pop());
+  } catch (err) {
+    s = { ok: false, error: String(err && err.message || err) };
+  }
+  if (s.ok) summary = s;
+  const r = KirAlerts.decideAlerts(s, state, new Date());
+  state = r.state; saveState();
+  if (!r.alerts.length) return;
+  const isStart = r.alerts.length === 1 && r.alerts[0].key === "start";
+  const text = r.alerts.map((a) => a.text).join("\n\n");
+  const lines = r.alerts.flatMap((a, n) => (n ? [{ text: "" }, ...a.lines] : a.lines));
+  if (isStart) { bounce(); mood("wave", 3000); say([{ text: "안녕하세요~^^" }, { text: "" }, ...lines], { ms: 15000, note: "클릭하면 다시 보여줄게요 · 밑줄 누르면 메일·문서" }); }
+  else { mood("surprise shake", 6000); say(lines, { alert: true, ms: 30000 }); }
+  if (desktop.notification && r.alerts.some((a) => a.notify !== false)) desktop.notification.show({ body: text.slice(0, 300) }).catch(() => {});
+}
+
+function setQuiet(on) {
+  state.quietUntil = on ? Date.now() + 3600000 : 0; saveState();
+  mood(on ? "sleep" : "happy", on ? 0 : 1500);
+  say(on ? "1시간 조용히 있을게요… zz" : "다시 깨어났어요!", { ms: 3000 });
+  setTray();
+}
+let trayIcon = "";
+function setTray() {
+  if (!desktop?.tray || !trayIcon) return;
+  desktop.tray.set({
+    icon: trayIcon, iconIsTemplate: false, title: "키르", toolTip: "키르 알림 — 왼쪽 클릭: 요약",
+    menu: [
+      { label: "오늘 요약 보기", click: showSummary },
+      { label: isQuiet() ? "조용히 모드 끄기" : "1시간 조용히", click: () => setQuiet(!isQuiet()) },
+      { label: "지금 다시 확인", click: poll },
+      { label: "대시보드 열기", click: openDashboard },
+    ],
+  }).catch(() => {});
+}
+
+function drawIcon(size) {
+  // 원본 그림(kir.png)으로 아이콘을 만든다. 작은 트레이 아이콘은 얼굴만 잘라 쓴다.
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = size;
+      const g = c.getContext("2d");
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const sh = size <= 64 ? Math.round(H * 0.5) : H; // 얼굴(위쪽 절반) 또는 전신
+      const k = (size * 0.92) / Math.max(W, sh);
+      g.drawImage(img, 0, 0, W, sh, (size - W * k) / 2, (size - sh * k) / 2, W * k, sh * k);
+      res(c.toDataURL("image/png"));
+    };
+    img.onerror = () => res("");
+    img.src = "kir.png";
+  });
+}
+
+function panel(title, text, btn, onClick) {
+  $("pTitle").textContent = title; $("pText").textContent = text;
+  const b = $("pBtn"); b.textContent = btn; b.onclick = onClick; b.style.display = btn ? "" : "none";
+  $("panel").classList.add("show");
+}
+
+// 진단 로그: 투명 창 문제를 볼 수 있게 프로젝트 폴더의 kir_debug.log 에 남긴다 (읽기 전용 원칙 예외 — 로그 파일만)
+async function diag(extra) {
+  try {
+    const w = desktop.window;
+    const line = JSON.stringify({
+      t: new Date().toLocaleString("ko-KR"),
+      theme: document.documentElement.dataset.theme || null,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      prefersDark: matchMedia("(prefers-color-scheme: dark)").matches,
+      inFrame: window.top !== window,
+      options: await w.getOptions().catch((e) => ({ err: e.message })),
+      bounds: await w.getBounds().catch(() => null),
+      ...extra,
+    });
+    await desktop.fs.appendFile(DIR + "\\kir_debug.log", line + "\n", "utf8");
+  } catch {}
+}
+new MutationObserver(() => desktop?.fs && diag({ event: "data-theme 변경" })).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+async function setup() {
+  $("panel").classList.remove("show");
+  const w = desktop.window;
+  try {
+    const r = await w.setOptions(WIN);
+    diag({ event: "setOptions", applied: r.applied, reloading: r.reloading });
+    if (r.applied === "next_open") return panel("거의 다 됐어요", "키르 앱을 완전히 껐다가 다시 열어 주세요. (트레이 아이콘 → Exit)", "", null);
+    if (r.reloading) return;
+  } catch (e) { diag({ event: "setOptions 실패", error: e.message }); say("투명 창을 못 만들었어요: " + e.message, { alert: true, ms: 15000 }); }
+  const saved = store.get("bounds", null);
+  try {
+    if (saved) await w.setBounds({ x: saved.x, y: saved.y });
+    else await w.place({ anchor: "bottom_right", margin: 12 });
+  } catch {}
+  bounds = await w.getBounds().catch(() => null);
+  // 투명 영역은 클릭 통과, 키르·말풍선 위에서만 클릭 받기
+  const pass = (v) => w.setIgnoreMouseEvents(v, { forward: true }).catch(() => {});
+  pass(true);
+  for (const el of [kir, bubble]) {
+    el.addEventListener("mouseenter", () => pass(false));
+    el.addEventListener("mouseleave", () => { if (!down) pass(true); });
+  }
+  trayIcon = await drawIcon(32); setTray();
+  if (isQuiet()) mood("sleep");
+  await poll();
+  setInterval(poll, POLL_MS);
+  setInterval(() => { if (!isQuiet() && kir.classList.contains("sleep")) { mood(""); setTray(); } }, 60000);
+}
+
+async function main() {
+  desktop = window.claude ? await claude.use("desktop") : null;
+  if (desktop?.app) drawIcon(256).then((u) => u && desktop.app.dock.setIcon(u)).catch(() => {});
+  if (!desktop?.fs) {
+    document.body.classList.add("web");
+    const st = await desktop?.install?.state().catch(() => "unavailable");
+    const open = st === "installed" && desktop.install.open;
+    if (st === "available" || open) {
+      panel("키르 알림", "바탕화면에서 기다리다가 긴급건·오늘 마감·팀 일정을 알려주는 고양이예요. 아래는 예시 화면입니다.", open ? "키르 앱 열기" : "앱으로 설치", () => desktop.install[open ? "open" : "request"]().catch(() => {}));
+    } else {
+      panel("키르 알림", "이 페이지는 데스크톱 앱에서만 동작해요. Claude 데스크톱 앱에서 이 아티팩트를 열고 '앱으로 설치'를 눌러 주세요.", "", null);
+    }
+    setTimeout(showSummary, 800);
+    return;
+  }
+  const st = await desktop.permissions.state().catch(() => ({}));
+  if (PERMS.every((p) => st[p] === "granted")) return setup();
+  panel("키르를 깨워 주세요", "내 PC의 업무 파일 읽기, 바탕화면에 떠 있기, 알림, 트레이 아이콘 — 4가지 권한이 필요해요. 파일은 읽기만 합니다.", "권한 허용하고 시작", async () => {
+    const r = await desktop.permissions.request(PERMS).catch(() => ({}));
+    const missing = PERMS.filter((p) => r[p] !== "granted");
+    if (missing.includes("full-access") || missing.includes("overlay")) {
+      return panel("권한이 부족해요", `허용되지 않음: ${missing.join(", ")}. 아래 버튼에서 켜 주세요.`, "권한 설정 열기", () => desktop.permissions.manage().then(main).catch(() => {}));
+    }
+    setup();
+  });
+}
+main();
+}
+</script>
+</body>
+</html>
