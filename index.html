@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀장 대시보드 — 데모</title><style>
+.chk {
+  appearance: none; -webkit-appearance: none;
+  width: 17px; height: 17px; flex: 0 0 17px; margin: 1px 8px 0 0;
+  border: 1.5px solid #9aa2ad; border-radius: 5px; background: #fff;
+  cursor: pointer; position: relative; transition: all .12s;
+}
+.chk:hover { border-color: var(--accent); }
+.chk:checked { background: var(--green); border-color: var(--green); }
+.chk:checked::after {
+  content: ""; position: absolute; left: 5px; top: 1px;
+  width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.chk:disabled { opacity: .45; cursor: wait; }
+li.saving { opacity: .5; }
+li.done > .title, li.done .title { text-decoration: line-through; color: var(--muted); }
+li.row { display: flex; align-items: flex-start; }
+li.row > .body { flex: 1; min-width: 0; }
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  background: #1c2024; color: #fff; padding: 10px 18px; border-radius: 8px;
+  font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s;
+  z-index: 50; max-width: 90vw;
+}
+.toast.show { opacity: .95; }
+.toast.err { background: var(--red); }
+:root {
+  --bg: #f4f5f7; --card: #fff; --line: #e3e6ea; --text: #1c2024;
+  --muted: #6b7280; --accent: #1f5eff; --red: #d92c2c; --amber: #b26a00;
+  --green: #157347;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.55;
+}
+header {
+  display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  padding: 18px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
+}
+header h1 { margin: 0; font-size: 19px; letter-spacing: -0.3px; }
+header .date { color: var(--muted); }
+header .spacer { flex: 1; }
+button.refresh {
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+  border-radius: 7px; padding: 7px 15px; cursor: pointer; font: inherit;
+}
+button.refresh:hover { border-color: var(--accent); color: var(--accent); }
+main {
+  display: grid; gap: 16px; padding: 16px 24px 40px; max-width: 1500px; margin: 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; min-width: 0;
+}
+.card.full { grid-column: 1 / -1; }
+.card h2 {
+  margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 8px;
+}
+.card h2 .count {
+  font-size: 12px; color: var(--muted); font-weight: 500;
+  border: 1px solid var(--line); border-radius: 20px; padding: 1px 9px;
+}
+h3.sub, span.sub { font-size: 13.5px; font-weight: 700; margin: 14px 0 6px; }
+h3.sub:first-child { margin-top: 0; }
+h3.sub .count, details.watch .count {
+  font-size: 12px; color: var(--muted); font-weight: 500;
+  border: 1px solid var(--line); border-radius: 20px; padding: 1px 9px;
+}
+details.watch { margin-top: 14px; }
+ul.list { list-style: none; margin: 0; padding: 0; }
+ul.list > li { padding: 9px 0; border-top: 1px solid var(--line); }
+ul.list > li:first-child { border-top: none; }
+.title { font-weight: 600; }
+.meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.detail { color: #3c4249; font-size: 13px; margin-top: 5px; white-space: pre-wrap; }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸ "; color: var(--muted); }
+details[open] > summary::before { content: "▾ "; }
+.tag {
+  display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 20px;
+  border: 1px solid var(--line); color: var(--muted); margin-right: 6px;
+  vertical-align: 1px;
+}
+.tag.red { color: var(--red); border-color: #f0c2c2; background: #fdf3f3; }
+.tag.amber { color: var(--amber); border-color: #f0dcb8; background: #fdf8ef; }
+.tag.green { color: var(--green); border-color: #bfe0cb; background: #f2f9f4; }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat {
+  flex: 1; min-width: 90px; border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 13px; background: #fafbfc;
+}
+.stat b { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.5px; }
+.stat span { color: var(--muted); font-size: 12.5px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.empty { color: var(--muted); padding: 10px 0; }
+.links a { font-size: 12.5px; margin-right: 10px; }
+.open { white-space: nowrap; margin-left: 6px; }
+.open a { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line, #e3e6ea);
+  border-radius: 10px; margin-left: 3px; background: #fff; }
+.open a:hover { text-decoration: none; background: #eef3fb; }
+footer { color: var(--muted); font-size: 12.5px; padding: 0 24px 30px; max-width: 1500px; margin: 0 auto; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+.demo-bar { background: #fff8ee; border-bottom: 1px solid #f0dcb8; color: #5b4a2e;
+  padding: 10px 24px; font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.demo-bar b { color: #b26a00; }
+.demo-bar a { font-weight: 600; }
+</style></head>
+<body>
+<div class="demo-bar"><span><b>데모 화면</b> · 모든 이름·메일·일정은 가상입니다. 체크박스는 이 화면에서만 바뀌고 저장되지 않습니다.</span><a href="kir/">🐱 키르 알림 미리보기</a><a href="https://github.com/woody-woo-png/kir-dashboard" target="_blank">GitHub 소스</a></div>
+<header>
+  <h1>팀장 대시보드</h1>
+  <span class="date">2026-12-07 (월)</span>
+  <span class="spacer"></span>
+  <button class="refresh" onclick="location.reload()">새로고침</button>
+</header>
+<main>
+  <section class="card">
+    <h2>🔴 긴급건 <span class="count">2건</span></h2>
+    <ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="11" data-fp="27c341593f47dc33"><div class="body"><div class="title"><span class="tag red">12/7(월) · 오늘</span>🔴 [마감 12/7] 분기 실적 요약 자료 제출</div><div class="meta">오늘 할 일</div></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="18" data-fp="3324330cbe48e62c"><div class="body"><div class="title">🔴 [회신] 견적 조건 확인 요청<span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Abuyer%40example.com%20after%3A2026%2F12%2F05%20before%3A2026%2F12%2F07" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></div><div class="meta">📬 답장·액션 필요 (이메일)</div></div></li></ul>
+  </section>
+
+  <section class="card">
+    <h2>📅 이번 주 마감 <span class="count">4건</span></h2>
+    <ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="11" data-fp="27c341593f47dc33"><div class="body"><span class="tag red">12/7(월) · 오늘</span><span class="title">🔴 [마감 12/7] 분기 실적 요약 자료 제출</span></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="19" data-fp="e9b2d28842ff3ea9"><div class="body"><span class="tag amber">12/8(화) · D-1</span><span class="title">[회신] 교육 일정 참석 여부</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Ahr%40example.com%20after%3A2026%2F12%2F04%20before%3A2026%2F12%2F06" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="12" data-fp="3b423db939ce35de"><div class="body"><span class="tag amber">12/9(수) · D-2</span><span class="title">[준비] 12/9(수) 고객 미팅 자료 준비</span></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="13" data-fp="2f5e433a04ee48ee"><div class="body"><span class="tag ">12/11(금) · D-4</span><span class="title">[검토] 신규 장비 도입 검토서 의견</span></div></li></ul>
+    <h2 style="margin-top:16px">⏰ 기한 지남 <span class="count">1건</span></h2>
+    <ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="27" data-fp="d100e65dc2c77110"><div class="body"><span class="tag red">12/5(토) · 2일 지남</span><span class="title">[제출] 마감 12/5 월간 활동 보고</span></div></li></ul>
+    <h2 style="margin-top:16px">📊 할 일 현황</h2>
+    <div class="stats">
+      <div class="stat"><b>10</b><span>미완료</span></div>
+      <div class="stat"><b>1</b><span>최근 7일 완료</span></div>
+      <div class="stat"><b>2</b><span>답장 대기</span></div>
+    </div>
+  </section>
+
+  <section class="card full">
+    <h2>📬 답장·액션 필요 (이메일) <span class="count">5건</span></h2>
+    <h3 class="sub">🔴 내가 답할 것 <span class="count">2건</span></h3><ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="18" data-fp="3324330cbe48e62c"><div class="body"><details><summary><span class="tag red">긴급</span><span class="title">🔴 [회신] 견적 조건 확인 요청</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Abuyer%40example.com%20after%3A2026%2F12%2F05%20before%3A2026%2F12%2F07" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></summary><div class="detail">🔴 [회신] 견적 조건 확인 요청 → 12/6 09:12 buyer@example.com, 오늘 중 회신 요청</div></details></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="19" data-fp="e9b2d28842ff3ea9"><div class="body"><details><summary><span class="title">[회신] 교육 일정 참석 여부</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Ahr%40example.com%20after%3A2026%2F12%2F04%20before%3A2026%2F12%2F06" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></summary><div class="detail">[회신] 교육 일정 참석 여부 → 12/5 hr@example.com, 마감 12/8</div></details></div></li></ul><h3 class="sub">🟡 결정·지시 필요 <span class="count">1건</span></h3><ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="21" data-fp="4dde2ccb366b87e5"><div class="body"><details><summary><span class="title">[지시] 장애 대응 담당자 배정</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Asupport%40example.com%20after%3A2026%2F12%2F05%20before%3A2026%2F12%2F07" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></summary><div class="detail">[지시] 장애 대응 담당자 배정 → 12/6 support@example.com</div></details></div></li></ul><details class="watch"><summary><span class="sub">⚪ 지켜볼 것</span> <span class="count">2건</span></summary><ul class="list"><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="23" data-fp="04d11932728e4066"><div class="body"><details><summary><span class="title">[진행 확인] 파트너사 납품 일정</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Apartner%40example.com%20after%3A2026%2F12%2F03%20before%3A2026%2F12%2F05" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></summary><div class="detail">[진행 확인] 파트너사 납품 일정 → 12/4 partner@example.com</div></details></div></li><li class="row"><input type="checkbox" class="chk" data-file="tasks" data-line="24" data-fp="6702962d4a43b293"><div class="body"><details><summary><span class="title">[진행 확인] 라이선스 갱신 진행 상황</span><span class="open"><a href="https://mail.google.com/mail/u/?authuser=you%40example.com#search/from%3Avendor%40example.com%20after%3A2026%2F12%2F02%20before%3A2026%2F12%2F04" target="_blank" title="Gmail에서 열기">✉ 메일</a></span></summary><div class="detail">[진행 확인] 라이선스 갱신 진행 상황 → 12/3 vendor@example.com</div></details></div></li></ul></details>
+  </section>
+
+  <section class="card">
+    <h2>👥 팀원 일정 <span class="count">배정 가능 4명</span></h2>
+    
+    <h2 style="margin-top:4px">오늘 <span class="count">2건</span></h2>
+    <ul class="list"><li><span class="tag">전원</span><span class="title">팀 주간 회의 (10:00~11:00)</span><span class="meta">공통 · 회의실</span></li><li><span class="tag">이바다</span><span class="title">고객사 정기 점검 (13:00~18:00)</span><span class="meta">공유 · 고객사</span></li></ul>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><b>4</b><span>배정 가능</span></div>
+      <div class="stat"><b>1</b><span>일정 있음</span></div>
+      <div class="stat"><b>5</b><span>팀원</span></div>
+    </div>
+    <div class="meta" style="margin-top:8px">배정 가능: 김하늘, 박구름, 최별, 정나무</div>
+    <div class="meta">일정 있음: 이바다</div>
+    <h2 style="margin-top:16px">이번 주 <span class="count">4건</span></h2>
+    <ul class="list"><li><span class="badge red">12/7(월) · 오늘</span><span class="tag">전원</span><span class="title">팀 주간 회의 (10:00~11:00)</span><span class="meta">공통 · 회의실</span></li><li><span class="badge red">12/7(월) · 오늘</span><span class="tag">이바다</span><span class="title">고객사 정기 점검 (13:00~18:00)</span><span class="meta">공유 · 고객사</span></li><li><span class="badge amber">12/8(화) · D-1</span><span class="tag">박구름</span><span class="title">제품 교육 · 종일</span><span class="meta">공유 · 교육장</span></li><li><span class="badge ">12/10(목) · D-3</span><span class="tag">최별</span><span class="title">연차</span><span class="meta">개인</span></li></ul>
+  </section>
+
+  <section class="card">
+    <h2>🏷 발주계획 <span class="count">2건</span></h2>
+    <ul class="list"><li><div class="title"><span class="tag">27.01 발주</span><a href="https://example.com/plan/1" target="_blank">데이터 플랫폼 구축</a></div><div class="meta">분야A · 용역 · 가상기관 · 4.2억</div></li><li><div class="title"><span class="tag">27.01 발주</span><a href="https://example.com/plan/1" target="_blank">보안 관제 체계 개선</a></div><div class="meta">분야B · 용역 · 가상기관 · 4.2억</div></li></ul><div class="meta" style="margin-top:10px">진행 중 입찰공고 2건</div>
+  </section>
+
+  <section class="card">
+    <h2>📰 브리핑 액션로그 <span class="count">2건</span></h2>
+    <ul class="list"><li><details><summary><span class="tag">시장동향</span><span class="title">클라우드 요금 정책 변경 영향 확인</span></summary><div class="detail">다음 분기 비용 계획에 반영할지 판단 필요.</div><div class="links" style="margin-top:5px"><a href="https://example.com/news/1" target="_blank">근거1</a><span class="meta">2026-12-07</span></div></details></li><li><details><summary><span class="tag">역량준비</span><span class="title">신규 보안 인증 요건 정리 후 팀 공유</span></summary><div class="detail">인증 일정 확인 필요.</div><div class="links" style="margin-top:5px"><a href="https://example.com/news/2" target="_blank">근거1</a><a href="https://example.com/news/3" target="_blank">근거2</a><span class="meta">2026-12-06</span></div></details></li></ul>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+// 데모: 서버 없이 화면에서만 체크 상태를 바꾼다 (실제 앱은 Tasks.md 에 저장)
+const toast = (msg) => {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast show";
+  clearTimeout(t._timer); t._timer = setTimeout(() => (t.className = "toast"), 2600);
+};
+document.addEventListener("change", (ev) => {
+  const box = ev.target;
+  if (!box.classList || !box.classList.contains("chk")) return;
+  box.closest("li").classList.toggle("done", box.checked);
+  toast(box.checked ? "완료 처리 (데모 — 실제 앱은 Tasks.md 에 ✅ 날짜를 붙여 저장)" : "완료 취소 (데모)");
+});
+// 데모의 ✉ 메일 버튼은 가상 주소라 열지 않는다
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest(".open a");
+  if (!a) return;
+  ev.preventDefault();
+  toast(a.textContent.includes("메일") ? "실제 앱에서는 Gmail 에서 이 메일을 찾아 엽니다" : "실제 앱에서는 Obsidian 에서 이 문서를 엽니다");
+});
+</script>
+<footer>
+  체크로 완료 처리 가능 · 원본: Tasks.md · action_log.md · bids_a.md · bids_b.md · team_schedule.md
+</footer>
+</body></html>
